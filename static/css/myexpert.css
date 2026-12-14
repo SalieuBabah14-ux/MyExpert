@@ -1,0 +1,64 @@
+:root {
+  --me-primary: #134E4A;
+  --me-accent: #0F766E;
+  --me-highlight: #14B8A6;
+  --me-bg: #F0FDFD;
+  --me-card: #FFFFFF;
+  --me-text: #1E293B;
+}
+
+body {
+  background-color: var(--me-bg);
+  color: var(--me-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.navbar-myexpert {
+  background-color: var(--me-primary);
+}
+
+.btn-me-primary {
+  background-color: var(--me-accent);
+  border-color: var(--me-accent);
+  color: #fff;
+}
+
+.btn-me-primary:hover {
+  background-color: var(--me-primary);
+  border-color: var(--me-primary);
+  color: #fff;
+}
+
+.btn-me-outline {
+  border-color: var(--me-highlight);
+  color: var(--me-primary);
+}
+
+.btn-me-outline:hover {
+  background-color: var(--me-accent);
+  color: #fff;
+}
+
+.hero-section {
+  background: linear-gradient(135deg, #134E4A 0%, #0F766E 100%);
+  color: #ffffff;
+  padding: 4rem 0;
+}
+
+.me-card {
+  background-color: var(--me-card);
+  border: 1px solid #d1e7e5;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(19, 78, 74, 0.05);
+}
+
+.badge-verified {
+  background-color: #ccfbf1;
+  color: #134E4A;
+  border: 1px solid #14B8A6;
+}
+
+footer.me-footer {
+  background-color: #0f2f2d;
+  color: #d1e7e5;
+}

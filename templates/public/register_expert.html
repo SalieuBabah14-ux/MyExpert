@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Become an Expert — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-7">
+      <div class="me-card p-4">
+        <h1 class="h4 fw-bold mb-2">Become an Expert on {{ brand_name }}</h1>
+        <p class="small text-muted">Register your skills and service area to receive customer requests and quotations.</p>
+        <form method="post">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button type="submit" class="btn btn-me-primary w-100">Submit Expert Registration</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

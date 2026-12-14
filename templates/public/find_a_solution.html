@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Find a Solution — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold mb-3">Find a Solution</h1>
+  <form method="get" class="me-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <input type="text" name="q" value="{{ problem_query }}" class="form-control" placeholder="Describe your problem..." />
+      </div>
+      <div class="col-md-3">
+        <select name="location" class="form-select">
+          <option value="">All Locations</option>
+          {% for loc in locations %}
+            <option value="{{ loc.id }}" {% if selected_location == loc.id|stringformat:"s" %}selected{% endif %}>{{ loc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <input type="number" step="1" name="max_price" value="{{ max_price }}" class="form-control" placeholder="Max {{ currency_code }}" />
+      </div>
+      <div class="col-md-2">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="verified" value="1" id="verCheck" {% if verified_only %}checked{% endif %} />
+          <label class="form-check-label small" for="verCheck">Verified only</label>
+        </div>
+      </div>
+      <div class="col-md-1 d-grid">
+        <button type="submit" class="btn btn-me-primary">Go</button>
+      </div>
+    </div>
+  </form>
+
+  {% if matched_categories %}
+    <div class="mb-3">
+      <span class="small text-muted me-2">Matched Categories:</span>
+      {% for cat in matched_categories %}
+        <span class="badge badge-verified me-1">{{ cat.name }}</span>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="row g-3">
+    {% for srv in matching_services %}
+      <div class="col-md-6">
+        <div class="me-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <span class="badge bg-light text-dark border mb-1">{{ srv.category.name }}</span>
+              {% if srv.expert.verification_status == "verified" %}
+                <span class="badge badge-verified mb-1">Verified</span>
+              {% endif %}
+              <h5 class="fw-bold mb-1">{{ srv.title }}</h5>
+              <div class="small text-muted">By {{ srv.expert.full_name }} • {{ srv.expert.location|default:"Sierra Leone" }} • ★ {{ srv.expert.rating_avg }}</div>
+            </div>
+            <div class="text-end">
+              <div class="fw-bold text-success">{{ currency_code }} {{ srv.base_price_nle }}</div>
+              <div class="small text-muted">{{ srv.get_pricing_type_display }}</div>
+            </div>
+          </div>
+          <p class="small mt-2 mb-3">{{ srv.description }}</p>
+          <a href="{% url 'bookings:create' srv.expert.id %}" class="btn btn-sm btn-me-primary">Request Service</a>
+          <a href="{% url 'services:expert_detail' srv.expert.id %}" class="btn btn-sm btn-outline-secondary">Expert Profile</a>
+        </div>
+      </div>
+    {% empty %}
+      <div class="col-12"><div class="me-card p-4 text-center text-muted">No matching experts or services found. Try different keywords or clear filters.</div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

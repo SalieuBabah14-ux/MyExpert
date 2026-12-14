@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Booking {{ booking.reference_code }} — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="me-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div>
+        <h1 class="h4 fw-bold mb-1">{{ booking.reference_code }} — {{ booking.problem_title }}</h1>
+        <div class="small text-muted">Customer: {{ booking.customer.email }} • Expert: {{ booking.expert.full_name }} • Area: {{ booking.location }}</div>
+      </div>
+      <div class="text-end">
+        <span class="badge bg-primary fs-6">{{ booking.get_status_display }}</span>
+        {% if booking.agreed_amount_nle %}
+          <div class="fw-bold text-success mt-1">Agreed: {{ currency_code }} {{ booking.agreed_amount_nle }}</div>
+        {% endif %}
+      </div>
+    </div>
+    <p class="mt-3">{{ booking.problem_description }}</p>
+    <p class="small text-muted mb-2">Address: {{ booking.street_address }} • Preferred Date: {{ booking.preferred_date }}</p>
+    {% if attachments %}
+      <div class="small">
+        <strong>Attachments:</strong>
+        {% for att in attachments %}
+          <a href="{{ att.file.url }}" target="_blank" class="me-2">File {{ forloop.counter }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Quotations Section -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="me-card p-4 h-100">
+        <h2 class="h6 fw-bold mb-3">Quotations ({{ currency_code }})</h2>
+        {% for q in quotations %}
+          <div class="border rounded p-3 mb-2">
+            <div class="d-flex justify-content-between">
+              <strong>Total: {{ currency_code }} {{ q.total_amount_nle }}</strong>
+              <span class="badge bg-info text-dark">{{ q.get_status_display }}</span>
+            </div>
+            <div class="small text-muted">Labour: {{ q.labour_cost_nle }} • Materials: {{ q.material_cost_nle }} • Additional: {{ q.additional_cost_nle }}</div>
+            <p class="small mt-1 mb-1">{{ q.work_summary }}</p>
+            <div class="small text-muted">Duration: {{ q.estimated_duration }} • Valid until: {{ q.valid_until }}</div>
+            {% if is_customer and q.status == "sent" %}
+              <form method="post" action="{% url 'bookings:respond_quotation' q.id %}" class="mt-2 d-flex gap-2">
+                {% csrf_token %}
+                <button name="decision" value="accept" class="btn btn-sm btn-success">Accept Quote</button>
+                <button name="decision" value="decline" class="btn btn-sm btn-outline-danger">Decline</button>
+              </form>
+            {% endif %}
+          </div>
+        {% empty %}
+          <p class="small text-muted">No quotations submitted yet.</p>
+        {% endfor %}
+
+        {% if is_expert %}
+          <hr />
+          <h3 class="h6 fw-bold">Send New Quotation</h3>
+          <form method="post" action="{% url 'bookings:create_quotation' booking.id %}">
+            {% csrf_token %}
+            <div class="mb-2"><textarea name="work_summary" rows="2" class="form-control form-control-sm" placeholder="Proposed work summary..." required></textarea></div>
+            <div class="row g-2 mb-2">
+              <div class="col-4"><input type="number" step="0.01" name="labour_cost_nle" class="form-control form-control-sm" placeholder="Labour ({{ currency_code }})" required /></div>
+              <div class="col-4"><input type="number" step="0.01" name="material_cost_nle" class="form-control form-control-sm" placeholder="Materials" value="0" /></div>
+              <div class="col-4"><input type="number" step="0.01" name="additional_cost_nle" class="form-control form-control-sm" placeholder="Other" value="0" /></div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6"><input type="text" name="estimated_duration" class="form-control form-control-sm" placeholder="Est. duration (e.g. 3 hours)" required /></div>
+              <div class="col-6"><input type="date" name="valid_until" class="form-control form-control-sm" required /></div>
+            </div>
+            <button type="submit" class="btn btn-sm btn-me-primary">Submit Quotation</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Status & Payments -->
+    <div class="col-lg-6">
+      <div class="me-card p-4 mb-3">
+        <h2 class="h6 fw-bold mb-2">Update Booking Status</h2>
+        {% if next_statuses %}
+          <form method="post" action="{% url 'bookings:update_status' booking.id %}">
+            {% csrf_token %}
+            <div class="row g-2">
+              <div class="col-md-5">
+                <select name="new_status" class="form-select form-select-sm">
+                  {% for val, label in next_statuses %}
+                    <option value="{{ val }}">{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4"><input type="text" name="note" class="form-control form-control-sm" placeholder="Optional note" /></div>
+              <div class="col-md-3 d-grid"><button type="submit" class="btn btn-sm btn-me-primary">Update</button></div>
+            </div>
+          </form>
+        {% else %}
+          <p class="small text-muted mb-0">No further status transitions available.</p>
+        {% endif %}
+      </div>
+
+      <div class="me-card p-4">
+        <h2 class="h6 fw-bold mb-2">Payments ({{ currency_code }})</h2>
+        <ul class="list-group list-group-flush small mb-3">
+          {% for p in payments %}
+            <li class="list-group-item d-flex justify-content-between">
+              <span>{{ p.get_payment_method_display }} ({{ p.reference_number|default:"No ref" }})</span>
+              <strong>{{ currency_code }} {{ p.gross_amount_nle }} — {{ p.get_status_display }}</strong>
+            </li>
+          {% empty %}
+            <li class="list-group-item text-muted">No payment records yet.</li>
+          {% endfor %}
+        </ul>
+        <form method="post" action="{% url 'payments:record_payment' booking.id %}">
+          {% csrf_token %}
+          <div class="row g-2">
+            <div class="col-4">
+              <select name="payment_method" class="form-select form-select-sm">
+                {% for val, label in payment_methods %}
+                  <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-4"><input type="number" step="0.01" name="gross_amount_nle" class="form-control form-control-sm" placeholder="Amount ({{ currency_code }})" value="{{ booking.agreed_amount_nle|default:'' }}" required /></div>
+            <div class="col-4"><input type="text" name="reference_number" class="form-control form-control-sm" placeholder="Txn Ref #" /></div>
+          </div>
+          <button type="submit" class="btn btn-sm btn-outline-success mt-2">Record Payment</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages, Review & Dispute -->
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="me-card p-4 h-100">
+        <h2 class="h6 fw-bold mb-3">Booking Messages</h2>
+        <div class="border rounded p-2 mb-3 bg-light" style="max-height: 220px; overflow-y: auto;">
+          {% for m in thread_messages %}
+            <div class="small mb-2">
+              <strong>{{ m.sender.email }}:</strong> {{ m.body }}
+              <div class="text-muted" style="font-size: 0.75rem;">{{ m.created_at|date:"M d, H:i" }}</div>
+            </div>
+          {% empty %}
+            <div class="small text-muted">No messages yet. Coordinate details here.</div>
+          {% endfor %}
+        </div>
+        <form method="post" action="{% url 'bookings:post_message' booking.id %}" class="d-flex gap-2">
+          {% csrf_token %}
+          <input type="text" name="body" class="form-control form-control-sm" placeholder="Write a message..." required />
+          <button type="submit" class="btn btn-sm btn-me-primary">Send</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      {% if is_customer and booking.status == "completed" %}
+        <div class="me-card p-4 mb-3">
+          <h2 class="h6 fw-bold mb-2">Rate & Review Completed Service</h2>
+          <form method="post" action="{% url 'feedback:submit_review' booking.id %}">
+            {% csrf_token %}
+            <div class="row g-2 mb-2">
+              <div class="col-4">
+                <select name="rating" class="form-select form-select-sm">
+                  <option value="5">5 - Excellent</option>
+                  <option value="4">4 - Good</option>
+                  <option value="3">3 - Fair</option>
+                  <option value="2">2 - Poor</option>
+                  <option value="1">1 - Very Poor</option>
+                </select>
+              </div>
+              <div class="col-8"><input type="text" name="comment" class="form-control form-control-sm" placeholder="Share your experience..." /></div>
+            </div>
+            <button type="submit" class="btn btn-sm btn-warning">Submit Review</button>
+          </form>
+        </div>
+      {% endif %}
+
+      <div class="me-card p-4">
+        <h2 class="h6 fw-bold mb-2">Raise a Complaint / Dispute</h2>
+        <form method="post" action="{% url 'feedback:submit_complaint' booking.id %}">
+          {% csrf_token %}
+          <div class="mb-2"><input type="text" name="subject" class="form-control form-control-sm" placeholder="Complaint subject" required /></div>
+          <div class="mb-2"><textarea name="description" rows="2" class="form-control form-control-sm" placeholder="Describe the issue..." required></textarea></div>
+          <button type="submit" class="btn btn-sm btn-outline-danger">Submit Complaint</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

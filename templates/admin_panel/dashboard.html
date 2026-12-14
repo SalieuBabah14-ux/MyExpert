@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h1 class="h3 fw-bold mb-0">Administrator Dashboard</h1>
+    <div class="d-flex gap-2">
+      <a href="{% url 'payments:export_excel' %}" class="btn btn-sm btn-success">Export Excel</a>
+      <a href="{% url 'payments:export_pdf' %}" class="btn btn-sm btn-danger">Export PDF</a>
+      <a href="/django-admin/" class="btn btn-sm btn-outline-dark">Django Data Admin</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="me-card p-3"><div class="small text-muted">Customers</div><div class="h4 fw-bold mb-0">{{ stats.customers_count }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="me-card p-3"><div class="small text-muted">Registered Experts</div><div class="h4 fw-bold mb-0">{{ stats.experts_count }} ({{ stats.verified_experts_count }} verified)</div></div></div>
+    <div class="col-6 col-md-3"><div class="me-card p-3"><div class="small text-muted">Pending Verifications</div><div class="h4 fw-bold mb-0">{{ stats.pending_verifications }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="me-card p-3"><div class="small text-muted">Bookings</div><div class="h4 fw-bold mb-0">{{ stats.bookings_count }} ({{ stats.completed_bookings }} done)</div></div></div>
+    <div class="col-6 col-md-4"><div class="me-card p-3"><div class="small text-muted">Verified Volume</div><div class="h5 fw-bold mb-0">{{ currency_code }} {{ stats.total_payments_nle }}</div></div></div>
+    <div class="col-6 col-md-4"><div class="me-card p-3"><div class="small text-muted">Platform Commission</div><div class="h5 fw-bold text-success mb-0">{{ currency_code }} {{ stats.total_commission_nle }}</div></div></div>
+    <div class="col-12 col-md-4"><div class="me-card p-3"><div class="small text-muted">Open Complaints</div><div class="h5 fw-bold text-danger mb-0">{{ stats.open_complaints }}</div></div></div>
+  </div>
+
+  <!-- Expert Verification Management -->
+  <div class="me-card p-4 mb-4">
+    <h2 class="h5 fw-bold mb-3">Expert Verification Management</h2>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead><tr><th>Expert</th><th>Trade</th><th>Location</th><th>Docs</th><th>Status</th><th>Decision</th></tr></thead>
+        <tbody>
+          {% for exp in experts %}
+            <tr>
+              <td>{{ exp.full_name }}<div class="small text-muted">{{ exp.user.email }}</div></td>
+              <td>{{ exp.professional_title }}</td>
+              <td>{{ exp.location|default:"—" }}</td>
+              <td>
+                {% for d in exp.documents.all %}
+                  <a href="{{ d.file.url }}" target="_blank" class="d-block small">{{ d.get_doc_type_display }}</a>
+                {% empty %}
+                  <span class="small text-muted">None</span>
+                {% endfor %}
+              </td>
+              <td><span class="badge bg-info text-dark">{{ exp.get_verification_status_display }}</span></td>
+              <td>
+                <form method="post" action="{% url 'core:admin_verify_expert' exp.id %}" class="d-flex gap-1 align-items-center">
+                  {% csrf_token %}
+                  <select name="action" class="form-select form-select-sm" style="width:auto;">
+                    <option value="verified" {% if exp.verification_status == "verified" %}selected{% endif %}>Approve</option>
+                    <option value="rejected" {% if exp.verification_status == "rejected" %}selected{% endif %}>Reject</option>
+                    <option value="suspended" {% if exp.verification_status == "suspended" %}selected{% endif %}>Suspend</option>
+                  </select>
+                  <label class="small mx-1"><input type="checkbox" name="is_featured" value="1" {% if exp.is_featured %}checked{% endif %} /> Feat</label>
+                  <button class="btn btn-sm btn-me-primary">Save</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-muted text-center">No experts registered yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Financial Verification & Complaints -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="me-card p-4 h-100">
+        <h2 class="h6 fw-bold mb-3">Payment Records & Verification</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle small">
+            <thead><tr><th>Booking</th><th>Method</th><th>Gross</th><th>Comm.</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for p in payments_list %}
+                <tr>
+                  <td>{{ p.booking.reference_code }}</td>
+                  <td>{{ p.get_payment_method_display }}</td>
+                  <td>{{ p.gross_amount_nle }}</td>
+                  <td>{{ p.commission_amount_nle }}</td>
+                  <td>{{ p.get_status_display }}</td>
+                  <td>
+                    {% if p.status == "pending" %}
+                      <form method="post" action="{% url 'payments:verify_payment' p.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="verified" />
+                        <button class="btn btn-xs btn-sm btn-outline-success">Verify</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="6" class="text-muted">No payments yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="me-card p-4 h-100">
+        <h2 class="h6 fw-bold mb-3">Disputes & Complaints</h2>
+        {% for c in complaints_list %}
+          <div class="border rounded p-2 mb-2 small">
+            <div class="d-flex justify-content-between">
+              <strong>{{ c.booking.reference_code }} — {{ c.subject }}</strong>
+              <span class="badge bg-warning text-dark">{{ c.get_status_display }}</span>
+            </div>
+            <p class="mb-1">{{ c.description }}</p>
+            <form method="post" action="{% url 'feedback:resolve_complaint' c.id %}" class="d-flex gap-1">
+              {% csrf_token %}
+              <select name="status" class="form-select form-select-sm" style="width:auto;">
+                <option value="investigating">Investigating</option>
+                <option value="resolved" selected>Resolved</option>
+                <option value="closed">Closed</option>
+              </select>
+              <input type="text" name="resolution_note" value="{{ c.resolution_note }}" class="form-control form-control-sm" placeholder="Resolution note..." />
+              <button class="btn btn-sm btn-me-primary">Save</button>
+            </form>
+          </div>
+        {% empty %}
+          <p class="small text-muted">No complaints recorded.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Platform Commission & User Management -->
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="me-card p-4 h-100">
+        <h2 class="h6 fw-bold mb-3">Platform Settings</h2>
+        <form method="post" action="{% url 'core:admin_update_settings' %}">
+          {% csrf_token %}
+          <div class="mb-2"><label class="form-label small">Default Commission (%)</label><input type="number" step="0.01" name="default_commission_percent" value="{{ platform_setting.default_commission_percent }}" class="form-control form-control-sm" /></div>
+          <div class="mb-2"><label class="form-label small">Support Phone</label><input type="text" name="support_phone" value="{{ platform_setting.support_phone }}" class="form-control form-control-sm" /></div>
+          <div class="mb-2"><label class="form-label small">Support WhatsApp</label><input type="text" name="support_whatsapp" value="{{ platform_setting.support_whatsapp }}" class="form-control form-control-sm" /></div>
+          <div class="mb-3"><label class="form-label small">Support Email</label><input type="email" name="support_email" value="{{ platform_setting.support_email }}" class="form-control form-control-sm" /></div>
+          <button class="btn btn-sm btn-me-primary w-100">Save Settings</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="me-card p-4 h-100">
+        <h2 class="h6 fw-bold mb-3">User Accounts & Audit Logs</h2>
+        <div class="table-responsive mb-3">
+          <table class="table table-sm align-middle small">
+            <thead><tr><th>Email</th><th>Role</th><th>Phone</th><th>Active</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for u in users_list %}
+                <tr>
+                  <td>{{ u.email }}</td>
+                  <td>{{ u.get_role_display }}</td>
+                  <td>{{ u.phone }}</td>
+                  <td>{{ u.is_active|yesno:"Yes,Suspended" }}</td>
+                  <td>
+                    {% if u != request.user %}
+                      <form method="post" action="{% url 'core:admin_toggle_user' u.id %}">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-secondary">{% if u.is_active %}Suspend{% else %}Activate{% endif %}</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="small text-muted">
+          <strong>Recent Audit Logs:</strong>
+          {% for log in audit_logs %}
+            <div>• {{ log.created_at|date:"M d H:i" }} — {{ log.action }} ({{ log.details }})</div>
+          {% empty %}
+            <div>No administrative actions logged yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

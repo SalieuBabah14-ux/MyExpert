@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ category.name }} — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold">{{ category.name }}</h1>
+  <p class="text-muted">{{ category.description }}</p>
+  <div class="row g-3 mt-2">
+    {% for srv in services %}
+      <div class="col-md-6">
+        <div class="me-card p-4">
+          <h5 class="fw-bold">{{ srv.title }}</h5>
+          <p class="small text-muted">{{ srv.expert.full_name }} • {{ currency_code }} {{ srv.base_price_nle }} ({{ srv.get_pricing_type_display }})</p>
+          <p class="small">{{ srv.description }}</p>
+          <a href="{% url 'bookings:create' srv.expert.id %}" class="btn btn-sm btn-me-primary">Request Service</a>
+        </div>
+      </div>
+    {% empty %}
+      <div class="col-12"><div class="me-card p-4 text-muted">No services listed under this category yet.</div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Request Service — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="me-card p-4">
+        <h1 class="h4 fw-bold mb-1">Request Service from {{ expert.full_name }}</h1>
+        <p class="small text-muted mb-4">{{ expert.professional_title }} • {{ expert.location|default:"Sierra Leone" }}</p>
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Service Category *</label>
+              <select name="category" class="form-select" required>
+                {% for cat in categories %}
+                  <option value="{{ cat.id }}">{{ cat.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Specific Service (Optional)</label>
+              <select name="service" class="form-select">
+                <option value="">General / Custom Request</option>
+                {% for srv in services %}
+                  <option value="{{ srv.id }}">{{ srv.title }} ({{ currency_code }} {{ srv.base_price_nle }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Problem Title *</label>
+              <input type="text" name="problem_title" class="form-control" required />
+            </div>
+            <div class="col-12">
+              <label class="form-label">Detailed Problem Description *</label>
+              <textarea name="problem_description" rows="3" class="form-control" required></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Area / Location *</label>
+              <select name="location" class="form-select" required>
+                {% for loc in locations %}
+                  <option value="{{ loc.id }}">{{ loc }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Preferred Date *</label>
+              <input type="date" name="preferred_date" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Preferred Time</label>
+              <input type="time" name="preferred_time" class="form-control" />
+            </div>
+            <div class="col-md-8">
+              <label class="form-label">Street Address / Landmark *</label>
+              <input type="text" name="street_address" class="form-control" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Estimated Budget ({{ currency_code }})</label>
+              <input type="number" step="0.01" name="estimated_budget_nle" class="form-control" />
+            </div>
+            <div class="col-12">
+              <label class="form-label">Problem Photos / Attachments (Optional)</label>
+              <input type="file" name="attachments" multiple class="form-control" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-me-primary mt-4">Submit Service Request</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}How It Works — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 fw-bold mb-4">How {{ brand_name }} Works</h1>
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="me-card p-4 h-100">
+        <h2 class="h5 fw-bold">For Customers</h2>
+        <ol class="mb-0">
+          <li>Search by problem description (e.g. leaking pipe, broken socket) or choose a service category.</li>
+          <li>Compare verified profiles, rates in {{ currency_code }}, and locations.</li>
+          <li>Submit a service request, review itemized quotations, and confirm your booking.</li>
+          <li>Track progress, record Cash / Orange Money / Afrimoney / Bank Transfer payments, and leave a review.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="me-card p-4 h-100">
+        <h2 class="h5 fw-bold">For Experts</h2>
+        <ol class="mb-0">
+          <li>Register and upload your National ID and qualification certificates for verification.</li>
+          <li>List services with flexible pricing options and covered locations.</li>
+          <li>Accept requests or send itemized quotations (Labour + Materials in {{ currency_code }}).</li>
+          <li>Complete jobs and monitor net earnings and commissions in real time.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

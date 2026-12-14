@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Expert Dashboard — {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h1 class="h3 fw-bold mb-0">Expert Dashboard — {{ expert_profile.full_name }}</h1>
+      <span class="small text-muted">Verification: <strong>{{ expert_profile.get_verification_status_display }}</strong> • Rating: ★ {{ expert_profile.rating_avg }}</span>
+    </div>
+    <a href="{% url 'services:add_service' %}" class="btn btn-me-primary">+ Add Service Listing</a>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="me-card p-3"><div class="small text-muted">Active Services</div><div class="h4 fw-bold mb-0">{{ services.count }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="me-card p-3"><div class="small text-muted">Total Jobs</div><div class="h4 fw-bold mb-0">{{ bookings.count }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="me-card p-3"><div class="small text-muted">Gross Earnings</div><div class="h5 fw-bold mb-0">{{ currency_code }} {{ earnings.gross_nle }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="me-card p-3"><div class="small text-muted">Net Earnings</div><div class="h5 fw-bold text-success mb-0">{{ currency_code }} {{ earnings.net_nle }}</div></div></div>
+  </div>
+
+  <div class="me-card p-4 mb-4">
+    <h2 class="h5 fw-bold mb-3">Job Requests & Bookings</h2>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr><th>Ref</th><th>Problem</th><th>Customer</th><th>Area</th><th>Date</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td>{{ b.reference_code }}</td>
+              <td>{{ b.problem_title }}</td>
+              <td>{{ b.customer.email }}</td>
+              <td>{{ b.location }}</td>
+              <td>{{ b.preferred_date }}</td>
+              <td><span class="badge bg-secondary">{{ b.get_status_display }}</span></td>
+              <td><a href="{% url 'bookings:detail' b.id %}" class="btn btn-sm btn-outline-primary">Manage</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-muted text-center">No job requests yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="me-card p-4 h-100">
+        <h2 class="h6 fw-bold mb-3">My Service Listings</h2>
+        <ul class="list-group list-group-flush small">
+          {% for s in services %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <strong>{{ s.title }}</strong> ({{ s.category.name }})
+                <div class="text-muted">{{ currency_code }} {{ s.base_price_nle }} • {{ s.get_pricing_type_display }}</div>
+              </div>
+              <form method="post" action="{% url 'services:toggle_service' s.id %}">
+                {% csrf_token %}
+                <button class="btn btn-sm {% if s.is_active %}btn-outline-success{% else %}btn-outline-secondary{% endif %}">
+                  {% if s.is_active %}Active{% else %}Inactive{% endif %}
+                </button>
+              </form>
+            </li>
+          {% empty %}
+            <li class="list-group-item text-muted">No services listed yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="me-card p-4 h-100">
+        <h2 class="h6 fw-bold mb-3">Verification Documents & Portfolio</h2>
+        <form method="post" action="{% url 'accounts:upload_expert_document' %}" enctype="multipart/form-data" class="mb-3">
+          {% csrf_token %}
+          <div class="row g-2">
+            <div class="col-5">
+              <select name="doc_type" class="form-select form-select-sm">
+                {% for val, label in doc_types %}
+                  <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-5"><input type="file" name="doc_file" class="form-control form-control-sm" required /></div>
+            <div class="col-2 d-grid"><button type="submit" class="btn btn-sm btn-me-primary">Upload</button></div>
+          </div>
+        </form>
+        <ul class="list-group list-group-flush small">
+          {% for doc in documents %}
+            <li class="list-group-item d-flex justify-content-between">
+              <span>{{ doc.get_doc_type_display }}</span>
+              <span class="badge bg-light text-dark border">{{ doc.get_status_display }}</span>
+            </li>
+          {% empty %}
+            <li class="list-group-item text-muted">No verification documents uploaded yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
